@@ -1,0 +1,2168 @@
+<!DOCTYPE html><html lang="fr"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animation 3D - CTA Double Étage, GEG, Groupe DX, Humidificateur &amp; Salle Blanche</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1324;
+            color: #f8fafc;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        .label-3d {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.2s ease;
+        }
+
+        .label-badge {
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            border-radius: 10px;
+            padding: 4px 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .label-line {
+            width: 2px;
+            height: 16px;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, rgba(148, 163, 184, 0.9), transparent);
+        }
+
+        .ui-glass {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(71, 85, 105, 0.65);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(51, 65, 85, 0.85);
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #818cf8;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(129, 140, 248, 0.85);
+        }
+    </style>
+<style>.lms-source-label {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background-color: #e0e0e0;
+    color: #333;
+    border-radius: 10px;
+    padding: 4px 4px;
+    font-family: sans-serif;
+    font-size: 10px;
+    pointer-events: none;
+    font-weight: 500;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+</style></head>
+<body class="select-none">
+
+    <div id="canvas-container"></div>
+
+    <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden">
+        <div id="lbl-airneuf" class="label-3d">
+            <div class="label-badge border-amber-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-amber-300">1. Terrasse • 100% Air Neuf</div>
+                <div id="lbl-an-val" class="text-xs font-extrabold text-orange-300">PRISE AIR NEUF (32°C)</div>
+            </div>
+            <div class="label-line bg-amber-400/80"></div>
+        </div>
+
+        <div id="lbl-filtre" class="label-3d">
+            <div class="label-badge border-emerald-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">2. Filtration Air Neuf</div>
+                <div class="text-xs font-extrabold text-white">FILTRES G4 + F9</div>
+            </div>
+            <div class="label-line bg-emerald-400/80"></div>
+        </div>
+
+        <div id="lbl-bf" class="label-3d">
+            <div class="label-badge border-sky-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-sky-300">3. Échangeur Eau Glacée</div>
+                <div class="text-xs font-extrabold text-white">BATTERIE FROIDE (7°C/12°C)</div>
+            </div>
+            <div class="label-line bg-sky-400/80"></div>
+        </div>
+
+        <div id="lbl-bc" class="label-3d">
+            <div class="label-badge border-orange-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-orange-300">4. Échangeur Détente Directe</div>
+                <div class="text-xs font-extrabold text-white">BATTERIE CHAUDE DX</div>
+            </div>
+            <div class="label-line bg-orange-400/80"></div>
+        </div>
+
+        <div id="lbl-humid" class="label-3d">
+            <div class="label-badge border-cyan-300/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-cyan-200">4b. Contrôle Hygrométrie (50% HR)</div>
+                <div id="lbl-humid-val" class="text-xs font-extrabold text-white">HUMIDIFICATEUR VAPEUR</div>
+            </div>
+            <div class="label-line bg-cyan-300/80"></div>
+        </div>
+
+        <div id="lbl-fan" class="label-3d">
+            <div class="label-badge border-indigo-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-indigo-300">5. Étage Bas CTA • Soufflage</div>
+                <div class="text-xs font-extrabold text-white">VENTILATEUR SOUFFLAGE</div>
+            </div>
+            <div class="label-line bg-indigo-400/80"></div>
+        </div>
+
+        <div id="lbl-soufflage" class="label-3d">
+            <div class="label-badge border-cyan-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-cyan-300">6. Gaine Galva • Costière Dalle</div>
+                <div id="lbl-soufflage-val" class="text-xs font-extrabold text-sky-300">SOUFFLAGE (18°C)</div>
+            </div>
+            <div class="label-line bg-cyan-400/80"></div>
+        </div>
+
+        <div id="lbl-hepa" class="label-3d">
+            <div class="label-badge border-teal-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-teal-300">7. Filtration Terminale</div>
+                <div class="text-xs font-extrabold text-white">3 DIFFUSEURS HEPA H14</div>
+            </div>
+            <div class="label-line bg-teal-400/80"></div>
+        </div>
+
+        <div id="lbl-cleanroom" class="label-3d">
+            <div class="label-badge border-sky-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-sky-300">8. Niveau Inférieur • Flux Laminaire</div>
+                <div class="text-xs font-extrabold text-white">SALLE BLANCHE ISO 5 (+15 Pa)</div>
+            </div>
+            <div class="label-line bg-sky-400/80"></div>
+        </div>
+
+        <div id="lbl-exhaust" class="label-3d">
+            <div class="label-badge border-rose-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-rose-300">9. Étage Haut CTA • Extraction Intégrée</div>
+                <div class="text-xs font-extrabold text-white">VENTILATEUR EXTRACTION &amp; REJET CTA</div>
+            </div>
+            <div class="label-line bg-rose-400/80"></div>
+        </div>
+
+        <div id="lbl-chiller" class="label-3d">
+            <div class="label-badge border-blue-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-blue-300">10. Production Frigorifique • Terrasse</div>
+                <div id="lbl-chiller-val" class="text-xs font-extrabold text-sky-300">GROUPE EAU GLACÉE (7°C / 12°C)</div>
+            </div>
+            <div class="label-line bg-blue-400/80"></div>
+        </div>
+
+        <div id="lbl-hydraulique" class="label-3d">
+            <div class="label-badge border-indigo-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-indigo-300">11. Réseau Calorifugé • Pompes &amp; V3V</div>
+                <div class="text-xs font-extrabold text-white">MODULE HYDRAULIQUE EG</div>
+            </div>
+            <div class="label-line bg-indigo-400/80"></div>
+        </div>
+
+        <div id="lbl-dx" class="label-3d">
+            <div class="label-badge border-amber-400/70">
+                <div class="text-[9px] font-bold uppercase tracking-wider text-amber-300">12. Production Chaud • Liaisons Cuivre</div>
+                <div id="lbl-dx-val" class="text-xs font-extrabold text-amber-200">GROUPE DÉTENTE DIRECTE (DX)</div>
+            </div>
+            <div class="label-line bg-amber-400/80"></div>
+        </div>
+    </div>
+
+    <header class="fixed top-3 left-3 right-3 z-20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 pointer-events-none">
+        <div class="ui-glass px-4 py-2.5 rounded-2xl shadow-xl pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="text-[10px] md:text-[11px] font-bold uppercase tracking-widest text-emerald-300">Tout Air Neuf (Extraction Intégrée) • GEG + Groupe DX + Humidificateur Vapeur</span>
+            </div>
+            <h1 class="text-base md:text-xl font-extrabold text-white tracking-tight mt-0.5">
+                CTA Double Étage, Groupe Eau Glacée, Groupe DX &amp; Salle Blanche ISO 5
+            </h1>
+            <p class="text-[11px] text-slate-300 hidden md:block">
+                Souris : Clic gauche pour pivoter • Molette pour zoomer • Clic droit pour déplacer
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div class="ui-glass px-3.5 py-2 rounded-2xl shadow-xl hidden xl:flex items-center gap-4">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Production Thermique</div>
+                    <div id="chiller-status-display" class="text-xs font-mono font-extrabold text-sky-300">GEG Actif (7°C) • DX Veille</div>
+                </div>
+                <div class="w-px h-6 bg-slate-700"></div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Salle Blanche</div>
+                    <div id="cleanroom-env-display" class="text-xs font-mono font-extrabold text-sky-300">20.5°C • 50% HR • +15 Pa</div>
+                </div>
+                <div class="w-px h-6 bg-slate-700"></div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Débits Souff / Extr</div>
+                    <div id="airflow-display" class="text-xs font-mono font-extrabold text-emerald-300">12 400 / 11 800 m³/h</div>
+                </div>
+            </div>
+
+            <div class="ui-glass px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5">
+                <div id="mode-dot" class="w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8]"></div>
+                <div>
+                    <div class="text-[10px] text-slate-400 font-medium">Régime Thermique &amp; Hygro</div>
+                    <div id="mode-label" class="text-xs font-bold text-sky-300">Mode Été — Eau Glacée Active (32°C → 18°C)</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="ui-glass px-3 py-2 rounded-2xl shadow-xl flex items-center gap-3 pointer-events-auto">
+            <button id="btn-play" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                <span id="play-icon">⏸</span>
+                <span id="play-text">Pause</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-300 whitespace-nowrap">Turbine :</span>
+                <input id="fan-speed-slider" type="range" min="0.3" max="2.2" step="0.1" value="1.2" class="w-20 md:w-24">
+                <span id="rpm-display" class="text-xs font-mono font-bold text-indigo-300 w-16">1440 tr/m</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div class="ui-glass p-1 rounded-2xl shadow-xl flex items-center gap-1">
+                <button id="btn-summer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow transition cursor-pointer">
+                    <span>❄️</span>
+                    <span>Été (Froid)</span>
+                </button>
+                <button id="btn-winter" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
+                    <span>🔥</span>
+                    <span>Hiver (Chaud)</span>
+                </button>
+            </div>
+
+            <button id="btn-flow-style" class="ui-glass px-3 py-2 rounded-2xl shadow-xl text-xs font-bold text-cyan-300 hover:bg-slate-800/90 border border-cyan-500/30 transition cursor-pointer flex items-center gap-1.5">
+                <span>💨</span>
+                <span id="flow-style-text">Flux : Brume + Filets</span>
+            </button>
+        </div>
+
+        <div class="ui-glass px-2.5 py-1.5 rounded-2xl shadow-xl flex flex-wrap items-center gap-1.5 pointer-events-auto">
+            <button id="cam-iso" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white hover:bg-slate-600 transition cursor-pointer">
+                Vue Globale
+            </button>
+            <button id="cam-terrace" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-cyan-300 border border-cyan-500/40 hover:bg-cyan-600/25 transition cursor-pointer">
+                CTA Double Étage
+            </button>
+            <button id="cam-chiller" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-blue-300 border border-blue-500/40 hover:bg-blue-600/25 transition cursor-pointer">
+                Groupe Eau Glacée
+            </button>
+            <button id="cam-dx" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-500/40 hover:bg-amber-600/25 transition cursor-pointer">
+                Groupe DX &amp; Vapeur
+            </button>
+            <button id="cam-cleanroom" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-teal-300 border border-teal-500/40 hover:bg-teal-600/30 transition cursor-pointer">
+                Salle Blanche
+            </button>
+            <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+            <button id="btn-labels" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 border border-slate-600 hover:bg-slate-700 transition cursor-pointer">
+                Labels : ON
+            </button>
+            <button id="btn-fullscreen" title="Plein Écran" class="p-1.5 rounded-lg text-slate-200 hover:bg-slate-700 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                </svg>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        (function() {
+            const container = document.getElementById('canvas-container');
+
+            function showErrorBanner(msg) {
+                container.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:2rem;">
+                        <div style="background:#1e293b;border:1px solid #ef4444;color:#fca5a5;padding:1.5rem 2rem;border-radius:1rem;max-width:480px;text-align:center;">
+                            <div style="font-weight:800;font-size:1.1rem;color:#f87171;margin-bottom:0.5rem;">Erreur d'initialisation 3D</div>
+                            <div style="font-size:0.9rem;">${msg}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (typeof THREE === 'undefined') {
+                showErrorBanner('Impossible de charger la bibliothèque Three.js depuis le CDN. Vérifiez votre connexion Internet.');
+                return;
+            }
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1324);
+            scene.fog = new THREE.FogExp2(0x0b1324, 0.0082);
+
+            const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.set(1.0, 12.2, 35.5);
+
+            let renderer;
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            } catch (e) {
+                showErrorBanner('WebGL est désactivé ou non supporté par ce navigateur.');
+                return;
+            }
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.18;
+            container.appendChild(renderer.domElement);
+
+            let controls;
+            if (typeof THREE.OrbitControls === 'function') {
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.06;
+                controls.target.set(0.0, 5.2, 0.0);
+                controls.minDistance = 6;
+                controls.maxDistance = 68;
+                controls.maxPolarAngle = Math.PI * 0.56;
+            } else {
+                const fallbackTarget = new THREE.Vector3(0.0, 5.2, 0.0);
+                let isDragging = false;
+                let prevX = 0, prevY = 0;
+                const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fallbackTarget));
+
+                renderer.domElement.addEventListener('pointerdown', (e) => {
+                    isDragging = true;
+                    prevX = e.clientX;
+                    prevY = e.clientY;
+                });
+                window.addEventListener('pointerup', () => { isDragging = false; });
+                window.addEventListener('pointermove', (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - prevX;
+                    const dy = e.clientY - prevY;
+                    prevX = e.clientX;
+                    prevY = e.clientY;
+                    spherical.theta -= dx * 0.006;
+                    spherical.phi = Math.max(0.15, Math.min(Math.PI * 0.55, spherical.phi - dy * 0.006));
+                });
+                renderer.domElement.addEventListener('wheel', (e) => {
+                    spherical.radius = Math.max(6, Math.min(68, spherical.radius + e.deltaY * 0.02));
+                }, { passive: true });
+
+                controls = {
+                    target: fallbackTarget,
+                    update: function() {
+                        const offset = new THREE.Vector3().setFromSpherical(spherical);
+                        camera.position.copy(fallbackTarget).add(offset);
+                        camera.lookAt(fallbackTarget);
+                    },
+                    addEventListener: function() {}
+                };
+            }
+
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.88);
+            scene.add(ambientLight);
+
+            const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.78);
+            scene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            sunLight.position.set(18, 32, 22);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 2;
+            sunLight.shadow.camera.far = 85;
+            const dCam = 22;
+            sunLight.shadow.camera.left = -dCam;
+            sunLight.shadow.camera.right = dCam;
+            sunLight.shadow.camera.top = dCam;
+            sunLight.shadow.camera.bottom = -dCam;
+            scene.add(sunLight);
+
+            const coldLight = new THREE.PointLight(0x38bdf8, 2.6, 10);
+            coldLight.position.set(-6.05, 8.05, 1.8);
+            scene.add(coldLight);
+
+            const hotLight = new THREE.PointLight(0xf97316, 0.15, 10);
+            hotLight.position.set(-4.35, 8.05, 1.8);
+            scene.add(hotLight);
+
+            const cleanroomLight1 = new THREE.PointLight(0xe0f2fe, 1.3, 14);
+            cleanroomLight1.position.set(1.2, 4.1, 0);
+            const cleanroomLight2 = new THREE.PointLight(0xe0f2fe, 1.3, 14);
+            cleanroomLight2.position.set(6.8, 4.1, 0);
+            scene.add(cleanroomLight1, cleanroomLight2);
+
+            function createGalvaCrossBrakeTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(0, 0, 256, 256);
+                for (let i = 0; i < 1800; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+                    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+                }
+                ctx.strokeStyle = 'rgba(241, 245, 249, 0.45)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(8, 8);
+                ctx.lineTo(248, 248);
+                ctx.moveTo(248, 8);
+                ctx.lineTo(8, 248);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(11, 8);
+                ctx.lineTo(251, 248);
+                ctx.moveTo(245, 8);
+                ctx.lineTo(5, 248);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(51, 65, 85, 0.7)';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(0, 0, 256, 256);
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            const galvaTex = createGalvaCrossBrakeTexture();
+            const galvaDuctMat = new THREE.MeshStandardMaterial({
+                map: galvaTex,
+                color: 0xcbd5e1,
+                metalness: 0.78,
+                roughness: 0.28,
+                transparent: true,
+                opacity: 0.42,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            const galvaSolidMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.28 });
+            const flangeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.88, roughness: 0.22 });
+            const metalDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
+            const metalFrameMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.82, roughness: 0.25 });
+            const flexibleCanvasMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.1 });
+
+            const buildingGroup = new THREE.Group();
+            scene.add(buildingGroup);
+
+            const gridHelper = new THREE.GridHelper(60, 60, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -0.35;
+            buildingGroup.add(gridHelper);
+
+            const lowerSlab = new THREE.Mesh(
+                new THREE.BoxGeometry(27.0, 0.36, 12.6),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+            );
+            lowerSlab.position.set(-0.5, -0.18, -0.5);
+            lowerSlab.receiveShadow = true;
+            buildingGroup.add(lowerSlab);
+
+            const concreteSlabMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.12 });
+            const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(27.0, 0.80, 12.6), concreteSlabMat);
+            roofSlab.position.set(-0.5, 5.85, -0.5);
+            roofSlab.castShadow = true;
+            roofSlab.receiveShadow = true;
+            buildingGroup.add(roofSlab);
+
+            const terraceMembrane = new THREE.Mesh(
+                new THREE.BoxGeometry(26.4, 0.04, 12.0),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 })
+            );
+            terraceMembrane.position.set(-0.5, 6.26, -0.5);
+            terraceMembrane.receiveShadow = true;
+            buildingGroup.add(terraceMembrane);
+
+            [[-13.6, 5.4], [-13.6, -6.4], [-2.2, -6.4], [12.6, 5.4], [12.6, -6.4]].forEach(([cx, cz]) => {
+                const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.6, 0.55), concreteSlabMat);
+                col.position.set(cx, 2.75, cz);
+                col.castShadow = true;
+                buildingGroup.add(col);
+            });
+
+            const parapetBack = new THREE.Mesh(new THREE.BoxGeometry(27.0, 0.95, 0.32), concreteSlabMat);
+            parapetBack.position.set(-0.5, 6.72, -6.64);
+            const parapetLeft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 12.6), concreteSlabMat);
+            parapetLeft.position.set(-13.84, 6.72, -0.5);
+            const parapetRight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 12.6), concreteSlabMat);
+            parapetRight.position.set(12.84, 6.72, -0.5);
+            buildingGroup.add(parapetBack, parapetLeft, parapetRight);
+
+            const safetyYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.35 });
+            const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 26.4, 10).rotateZ(Math.PI / 2), safetyYellowMat);
+            railTop.position.set(-0.5, 7.35, 5.55);
+            const railMid = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 26.4, 10).rotateZ(Math.PI / 2), safetyYellowMat);
+            railMid.position.set(-0.5, 6.82, 5.55);
+            buildingGroup.add(railTop, railMid);
+
+            for (let rx = -13.4; rx <= 12.4; rx += 2.35) {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.1, 10), safetyYellowMat);
+                post.position.set(rx, 6.80, 5.55);
+                buildingGroup.add(post);
+            }
+
+            const ctaBaseY = 6.25;
+            const supplyLevelY = 8.05;
+            const extractLevelY = 10.52;
+            const ctaCenterY = 9.02;
+
+            const ahuGroup = new THREE.Group();
+            ahuGroup.position.set(-4.2, 0, 1.2);
+            scene.add(ahuGroup);
+
+            const boxW = 13.0, boxH = 4.85, boxD = 3.3;
+            const rubberMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 });
+            for (let sx = -boxW / 2 + 0.6; sx <= boxW / 2 - 0.6; sx += 2.8) {
+                [-boxD / 2 + 0.25, boxD / 2 - 0.25].forEach(sz => {
+                    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.18, 12), rubberMat);
+                    pad.position.set(sx, ctaBaseY + 0.09, sz);
+                    ahuGroup.add(pad);
+                });
+            }
+
+            const baseSkid = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.3, 0.22, boxD + 0.25), metalDarkMat);
+            baseSkid.position.set(0, ctaBaseY + 0.28, 0);
+            baseSkid.castShadow = true;
+            ahuGroup.add(baseSkid);
+
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, 0.16), metalDarkMat);
+            backWall.position.set(0, ctaCenterY, -boxD / 2);
+            ahuGroup.add(backWall);
+
+            const bottomWall = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.16, boxD), metalDarkMat);
+            bottomWall.position.set(0, ctaBaseY + 0.42, 0);
+            ahuGroup.add(bottomWall);
+
+            const deckDivider = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.15, boxD - 0.04), flangeMat);
+            deckDivider.position.set(0, 9.55, 0);
+            ahuGroup.add(deckDivider);
+
+            const weatherRoof = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.55, 0.18, boxD + 0.55), galvaSolidMat);
+            weatherRoof.position.set(0, ctaBaseY + 0.42 + boxH + 0.06, 0);
+            weatherRoof.castShadow = true;
+            ahuGroup.add(weatherRoof);
+
+            const pillarGeo = new THREE.BoxGeometry(0.16, boxH + 0.14, 0.16);
+            [-boxW / 2, -2.8, 2.3, boxW / 2].forEach(px => {
+                [-boxD / 2, boxD / 2].forEach(pz => {
+                    const p = new THREE.Mesh(pillarGeo, metalFrameMat);
+                    p.position.set(px, ctaCenterY, pz);
+                    ahuGroup.add(p);
+                });
+            });
+
+            const glassFrontMat = new THREE.MeshPhysicalMaterial({
+                color: 0xbae6fd,
+                transparent: true,
+                opacity: 0.12,
+                roughness: 0.08,
+                depthWrite: false
+            });
+            [
+                { x: (-boxW / 2 - 2.8) / 2, w: 3.5 },
+                { x: (-2.8 + 2.3) / 2, w: 4.9 },
+                { x: (2.3 + boxW / 2) / 2, w: 4.0 }
+            ].forEach(gp => {
+                const glassLow = new THREE.Mesh(new THREE.PlaneGeometry(gp.w, 2.75), glassFrontMat);
+                glassLow.position.set(gp.x, supplyLevelY, boxD / 2 + 0.02);
+                ahuGroup.add(glassLow);
+
+                const glassHigh = new THREE.Mesh(new THREE.PlaneGeometry(gp.w, 1.75), glassFrontMat);
+                glassHigh.position.set(gp.x, extractLevelY, boxD / 2 + 0.02);
+                ahuGroup.add(glassHigh);
+
+                const gasket = new THREE.LineSegments(
+                    new THREE.EdgesGeometry(new THREE.BoxGeometry(gp.w, boxH - 0.18, 0.02)),
+                    new THREE.LineBasicMaterial({ color: 0x334155 })
+                );
+                gasket.position.set(gp.x, ctaCenterY, boxD / 2 + 0.02);
+                ahuGroup.add(gasket);
+            });
+
+            const hoodGroup = new THREE.Group();
+            hoodGroup.position.set(-boxW / 2 - 0.55, supplyLevelY, 0);
+            ahuGroup.add(hoodGroup);
+
+            const hoodTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 2.2), galvaSolidMat);
+            hoodTop.position.set(-0.1, 0.92, 0);
+            hoodTop.rotation.z = 0.22;
+            const hoodSide1 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.65, 0.08), galvaSolidMat);
+            hoodSide1.position.set(0, 0.05, 1.06);
+            const hoodSide2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.65, 0.08), galvaSolidMat);
+            hoodSide2.position.set(0, 0.05, -1.06);
+            hoodGroup.add(hoodTop, hoodSide1, hoodSide2);
+
+            for (let i = -3; i <= 3; i++) {
+                const louver = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 2.04), metalFrameMat);
+                louver.position.set(-0.35, i * 0.21, 0);
+                louver.rotation.z = 0.35;
+                hoodGroup.add(louver);
+            }
+
+            const damperActuator = new THREE.Mesh(
+                new THREE.BoxGeometry(0.24, 0.32, 0.22),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.4 })
+            );
+            damperActuator.position.set(0.35, 0.45, 1.15);
+            hoodGroup.add(damperActuator);
+
+            const filterGroup = new THREE.Group();
+            filterGroup.position.set(-4.6, supplyLevelY, 0);
+            ahuGroup.add(filterGroup);
+
+            const fW = 0.56, fH = 2.68, fD = boxD - 0.32;
+            const filterFrameMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.38, metalness: 0.55 });
+            const fTop = new THREE.Mesh(new THREE.BoxGeometry(fW, 0.11, fD), filterFrameMat);
+            fTop.position.y = fH / 2;
+            const fBot = new THREE.Mesh(new THREE.BoxGeometry(fW, 0.11, fD), filterFrameMat);
+            fBot.position.y = -fH / 2;
+            filterGroup.add(fTop, fBot);
+
+            const pleatMat = new THREE.MeshStandardMaterial({
+                color: 0xd1fae5,
+                emissive: 0x059669,
+                emissiveIntensity: 0.18,
+                roughness: 0.65,
+                transparent: true,
+                opacity: 0.85,
+                side: THREE.DoubleSide
+            });
+
+            const pleatCount = 12;
+            const pleatStep = (fH - 0.24) / pleatCount;
+            for (let i = 0; i < pleatCount; i++) {
+                const py = -fH / 2 + 0.12 + i * pleatStep + pleatStep / 2;
+                const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, fD - 0.16), pleatMat);
+                p1.position.set(0, py + pleatStep * 0.22, 0);
+                p1.rotation.z = 0.36;
+                const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, fD - 0.16), pleatMat);
+                p2.position.set(0, py - pleatStep * 0.22, 0);
+                p2.rotation.z = -0.36;
+                filterGroup.add(p1, p2);
+            }
+
+            function createCoilBank(xLocal, colorHex, emissiveHex) {
+                const coilGroup = new THREE.Group();
+                coilGroup.position.set(xLocal, supplyLevelY, 0);
+
+                const cW = 0.44, cH = 2.66, cD = boxD - 0.36;
+                const casing = new THREE.LineSegments(
+                    new THREE.EdgesGeometry(new THREE.BoxGeometry(cW, cH, cD)),
+                    new THREE.LineBasicMaterial({ color: colorHex })
+                );
+                coilGroup.add(casing);
+
+                const finMat = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    emissive: emissiveHex,
+                    emissiveIntensity: 0.48,
+                    metalness: 0.72,
+                    roughness: 0.25,
+                    transparent: true,
+                    opacity: 0.26,
+                    depthWrite: false
+                });
+                const finBlock = new THREE.Mesh(new THREE.BoxGeometry(cW - 0.04, cH - 0.12, cD - 0.12), finMat);
+                coilGroup.add(finBlock);
+
+                const tubeMat = new THREE.MeshStandardMaterial({
+                    color: 0xfdba74,
+                    emissive: emissiveHex,
+                    emissiveIntensity: 0.75,
+                    metalness: 0.88,
+                    roughness: 0.18
+                });
+
+                const headerGeo = new THREE.CylinderGeometry(0.065, 0.065, cH, 14);
+                const h1 = new THREE.Mesh(headerGeo, tubeMat);
+                h1.position.set(-0.14, 0, -cD / 2 - 0.06);
+                const h2 = new THREE.Mesh(headerGeo, tubeMat);
+                h2.position.set(0.14, 0, -cD / 2 - 0.06);
+                coilGroup.add(h1, h2);
+
+                const pipeGeo = new THREE.CylinderGeometry(0.032, 0.032, cD - 0.14, 10);
+                pipeGeo.rotateX(Math.PI / 2);
+                for (let row = -5; row <= 5; row++) {
+                    const ty = row * 0.21;
+                    const tFront = new THREE.Mesh(pipeGeo, tubeMat);
+                    tFront.position.set(-0.11, ty, 0);
+                    const tBack = new THREE.Mesh(pipeGeo, tubeMat);
+                    tBack.position.set(0.11, ty, 0);
+                    coilGroup.add(tFront, tBack);
+                }
+
+                return { group: coilGroup, finMat, tubeMat };
+            }
+
+            const coldCoil = createCoilBank(-1.85, 0x38bdf8, 0x0284c7);
+            ahuGroup.add(coldCoil.group);
+
+            const hotCoil = createCoilBank(-0.15, 0xf97316, 0xc2410c);
+            hotCoil.finMat.emissiveIntensity = 0.05;
+            hotCoil.tubeMat.emissiveIntensity = 0.08;
+            ahuGroup.add(hotCoil.group);
+
+            const humidGroup = new THREE.Group();
+            humidGroup.position.set(1.45, supplyLevelY, 0);
+            ahuGroup.add(humidGroup);
+
+            const inoxLanceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
+            const steamSupplyHeader = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.55, 16), inoxLanceMat);
+            steamSupplyHeader.position.set(0, 0, -boxD / 2 + 0.35);
+            humidGroup.add(steamSupplyHeader);
+
+            [-0.85, -0.28, 0.28, 0.85].forEach(ly => {
+                const lance = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.036, 0.036, boxD - 0.55, 14).rotateX(Math.PI / 2),
+                    inoxLanceMat
+                );
+                lance.position.set(0, ly, 0);
+                humidGroup.add(lance);
+
+                for (let nz = -1.0; nz <= 1.0; nz += 0.4) {
+                    const nozzle = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.018, 0.022, 0.08, 8).rotateZ(Math.PI / 2),
+                        new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+                    );
+                    nozzle.position.set(0.045, ly, nz);
+                    humidGroup.add(nozzle);
+                }
+            });
+
+            const steamGenCabinet = new THREE.Mesh(
+                new THREE.BoxGeometry(0.85, 1.35, 0.52),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.5 })
+            );
+            steamGenCabinet.position.set(0, -0.35, -boxD / 2 - 0.34);
+            const steamGenScreen = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.32, 0.2),
+                new THREE.MeshBasicMaterial({ color: 0xa5f3fc })
+            );
+            steamGenScreen.position.set(0, 0.05, -boxD / 2 - 0.61);
+            steamGenScreen.rotation.y = Math.PI;
+            const steamHose = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.055, 0.055, 0.65, 12).rotateX(Math.PI / 2),
+                flexibleCanvasMat
+            );
+            steamHose.position.set(0, 0.35, -boxD / 2 - 0.12);
+            humidGroup.add(steamGenCabinet, steamGenScreen, steamHose);
+
+            const steamPlumes = [];
+            const steamPlumeMat = new THREE.SpriteMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.42,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            for (let i = 0; i < 42; i++) {
+                const sp = new THREE.Sprite(steamPlumeMat.clone());
+                const ly = [-0.85, -0.28, 0.28, 0.85][i % 4];
+                const lz = (Math.random() - 0.5) * 2.2;
+                sp.position.set(0.08, ly, lz);
+                sp.scale.set(0.35, 0.35, 1);
+                humidGroup.add(sp);
+                steamPlumes.push({
+                    sprite: sp,
+                    baseY: ly,
+                    baseZ: lz,
+                    progress: Math.random(),
+                    speed: 0.85 + Math.random() * 0.55
+                });
+            }
+
+            function createCentrifugalFanUnit(xLocal, yCenter, scaleRad, accentHex, emissiveHex, directionSign) {
+                const fanGroup = new THREE.Group();
+                fanGroup.position.set(xLocal, yCenter, 0);
+
+                const baffle = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.10, scaleRad * 2.15, boxD - 0.2),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x334155,
+                        metalness: 0.72,
+                        roughness: 0.38,
+                        transparent: true,
+                        opacity: 0.35,
+                        depthWrite: false
+                    })
+                );
+                baffle.position.x = -1.25 * directionSign;
+                fanGroup.add(baffle);
+
+                const coneGeo = new THREE.CylinderGeometry(scaleRad * 0.78, scaleRad * 1.02, 0.44, 28, 1, true);
+                coneGeo.rotateZ(Math.PI / 2);
+                const coneMat = new THREE.MeshStandardMaterial({
+                    color: accentHex,
+                    metalness: 0.85,
+                    roughness: 0.2,
+                    transparent: true,
+                    opacity: 0.55,
+                    side: THREE.DoubleSide
+                });
+                const inletCone = new THREE.Mesh(coneGeo, coneMat);
+                inletCone.position.x = -0.98 * directionSign;
+                fanGroup.add(inletCone);
+
+                const shroudGeo = new THREE.CylinderGeometry(scaleRad * 1.08, scaleRad * 1.08, 1.25, 32, 1, true);
+                shroudGeo.rotateZ(Math.PI / 2);
+                const shroudMat = new THREE.MeshStandardMaterial({
+                    color: accentHex,
+                    metalness: 0.8,
+                    roughness: 0.25,
+                    transparent: true,
+                    opacity: 0.26,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                });
+                fanGroup.add(new THREE.Mesh(shroudGeo, shroudMat));
+
+                const motorBody = new THREE.Mesh(
+                    new THREE.CylinderGeometry(scaleRad * 0.3, scaleRad * 0.3, 0.75, 20).rotateZ(Math.PI / 2),
+                    metalDarkMat
+                );
+                motorBody.position.x = 0.32 * directionSign;
+                fanGroup.add(motorBody);
+
+                const rotor = new THREE.Group();
+                fanGroup.add(rotor);
+
+                const hubMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(scaleRad * 0.33, scaleRad * 0.33, 0.70, 22).rotateZ(Math.PI / 2),
+                    new THREE.MeshStandardMaterial({ color: accentHex, metalness: 0.88, roughness: 0.18 })
+                );
+                rotor.add(hubMesh);
+
+                const wheelFlangeGeo = new THREE.RingGeometry(scaleRad * 0.33, scaleRad * 0.98, 32);
+                wheelFlangeGeo.rotateY(Math.PI / 2);
+                const wheelFlangeMat = new THREE.MeshStandardMaterial({
+                    color: accentHex,
+                    metalness: 0.85,
+                    roughness: 0.2,
+                    transparent: true,
+                    opacity: 0.45,
+                    side: THREE.DoubleSide
+                });
+                const fBackR = new THREE.Mesh(wheelFlangeGeo, wheelFlangeMat);
+                fBackR.position.x = -0.35;
+                const fFrontR = new THREE.Mesh(wheelFlangeGeo, wheelFlangeMat);
+                fFrontR.position.x = 0.35;
+                rotor.add(fBackR, fFrontR);
+
+                const bladeMat = new THREE.MeshStandardMaterial({
+                    color: 0xf8fafc,
+                    emissive: emissiveHex,
+                    emissiveIntensity: 0.38,
+                    metalness: 0.82,
+                    roughness: 0.18,
+                    side: THREE.DoubleSide
+                });
+
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i / 12) * Math.PI * 2;
+                    const bladePivot = new THREE.Group();
+                    bladePivot.rotation.x = angle;
+
+                    const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.70, scaleRad * 0.64, 0.036), bladeMat);
+                    bladeMesh.position.set(0, scaleRad * 0.65, 0);
+                    bladeMesh.rotation.y = 0.48 * directionSign;
+                    bladeMesh.rotation.x = 0.32;
+                    bladePivot.add(bladeMesh);
+                    rotor.add(bladePivot);
+                }
+
+                return { fanGroup, rotor };
+            }
+
+            const supplyFanObj = createCentrifugalFanUnit(4.3, supplyLevelY, 1.15, 0x818cf8, 0x4f46e5, 1);
+            ahuGroup.add(supplyFanObj.fanGroup);
+            const fanRotor = supplyFanObj.rotor;
+
+            const extFilterGroup = new THREE.Group();
+            extFilterGroup.position.set(1.8, extractLevelY, 0);
+            ahuGroup.add(extFilterGroup);
+
+            const efFrameMat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                roughness: 0.4,
+                metalness: 0.6,
+                transparent: true,
+                opacity: 0.38
+            });
+            const efBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.62, boxD - 0.35), efFrameMat);
+            extFilterGroup.add(efBox);
+
+            const extractFanObj = createCentrifugalFanUnit(-1.2, extractLevelY, 0.82, 0xf43f5e, 0xe11d48, -1);
+            ahuGroup.add(extractFanObj.fanGroup);
+            const extractFanRotor = extractFanObj.rotor;
+
+            const exhaustHoodStack = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 1.25), galvaSolidMat);
+            exhaustHoodStack.position.set(-4.8, 11.95, 0);
+            exhaustHoodStack.castShadow = true;
+            ahuGroup.add(exhaustHoodStack);
+
+            const exhaustTopCap = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 1.45), flangeMat);
+            exhaustTopCap.position.set(-4.8, 12.52, 0);
+            ahuGroup.add(exhaustTopCap);
+
+            const chillerGroup = new THREE.Group();
+            chillerGroup.position.set(-8.6, ctaBaseY, -3.7);
+            scene.add(chillerGroup);
+
+            const chW = 6.4, chD = 2.35;
+            for (let cx = -chW / 2 + 0.4; cx <= chW / 2 - 0.4; cx += 1.8) {
+                [-chD / 2 + 0.2, chD / 2 - 0.2].forEach(cz => {
+                    const cPad = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.16, 12), rubberMat);
+                    cPad.position.set(cx, 0.08, cz);
+                    chillerGroup.add(cPad);
+                });
+            }
+
+            const chBaseFrame = new THREE.Mesh(new THREE.BoxGeometry(chW + 0.2, 0.2, chD + 0.15), metalDarkMat);
+            chBaseFrame.position.set(0, 0.26, 0);
+            chBaseFrame.castShadow = true;
+            chillerGroup.add(chBaseFrame);
+
+            const chillerBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.65 });
+            const chLowerCabinet = new THREE.Mesh(new THREE.BoxGeometry(chW, 1.15, chD), chillerBodyMat);
+            chLowerCabinet.position.set(0, 0.92, 0);
+            chLowerCabinet.castShadow = true;
+            chillerGroup.add(chLowerCabinet);
+
+            const elecPanel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.12), galvaSolidMat);
+            elecPanel.position.set(-chW / 2 + 0.85, 0.95, chD / 2 + 0.04);
+            const hmiScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            hmiScreen.position.set(-chW / 2 + 0.85, 1.05, chD / 2 + 0.11);
+            chillerGroup.add(elecPanel, hmiScreen);
+
+            const evapTank = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.34, 0.34, 2.2, 18).rotateZ(Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 })
+            );
+            evapTank.position.set(1.6, 0.85, chD / 2 + 0.18);
+            chillerGroup.add(evapTank);
+
+            const vCoilMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide });
+            const vLeft = new THREE.Mesh(new THREE.BoxGeometry(chW - 0.2, 1.35, 0.08), vCoilMat);
+            vLeft.position.set(0, 2.1, -0.58);
+            vLeft.rotation.x = -0.34;
+            const vRight = new THREE.Mesh(new THREE.BoxGeometry(chW - 0.2, 1.35, 0.08), vCoilMat);
+            vRight.position.set(0, 2.1, 0.58);
+            vRight.rotation.x = 0.34;
+            chillerGroup.add(vLeft, vRight);
+
+            [-chW / 2 + 0.08, chW / 2 - 0.08].forEach(px => {
+                [-chD / 2 + 0.08, chD / 2 - 0.08].forEach(pz => {
+                    const cPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.45, 0.14), metalFrameMat);
+                    cPost.position.set(px, 2.15, pz);
+                    chillerGroup.add(cPost);
+                });
+            });
+
+            const chTopDeck = new THREE.Mesh(new THREE.BoxGeometry(chW + 0.15, 0.14, chD + 0.15), metalDarkMat);
+            chTopDeck.position.set(0, 2.82, 0);
+            chTopDeck.castShadow = true;
+            chillerGroup.add(chTopDeck);
+
+            const chillerFanRotors = [];
+            const fanXs = [-2.0, 0.0, 2.0];
+            fanXs.forEach(fx => {
+                const shroudRing = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.32, 24, 1, true), flangeMat);
+                shroudRing.position.set(fx, 2.98, 0);
+                chillerGroup.add(shroudRing);
+
+                const guardRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.25, 0.75, 24).rotateX(-Math.PI / 2),
+                    new THREE.MeshBasicMaterial({ color: 0x64748b, wireframe: true })
+                );
+                guardRing.position.set(fx, 3.13, 0);
+                chillerGroup.add(guardRing);
+
+                const cRotor = new THREE.Group();
+                cRotor.position.set(fx, 2.96, 0);
+                const cHub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.18, 14), metalDarkMat);
+                cRotor.add(cHub);
+
+                const cBladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7, roughness: 0.25, side: THREE.DoubleSide });
+                for (let b = 0; b < 6; b++) {
+                    const bPivot = new THREE.Group();
+                    bPivot.rotation.y = (b / 6) * Math.PI * 2;
+                    const cBlade = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.025, 0.18), cBladeMat);
+                    cBlade.position.set(0.38, 0, 0);
+                    cBlade.rotation.x = 0.42;
+                    bPivot.add(cBlade);
+                    cRotor.add(bPivot);
+                }
+                chillerGroup.add(cRotor);
+                chillerFanRotors.push(cRotor);
+            });
+
+            const hydroGroup = new THREE.Group();
+            hydroGroup.position.set(-4.3, ctaBaseY, -3.6);
+            scene.add(hydroGroup);
+
+            const bufferTank = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.52, 0.52, 2.15, 24),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.4 })
+            );
+            bufferTank.position.set(0, 1.15, 0);
+            bufferTank.castShadow = true;
+            hydroGroup.add(bufferTank);
+
+            [0.45, 1.85].forEach(by => {
+                const band = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.53, 0.53, 0.12, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+                );
+                band.position.set(0, by, 0);
+                hydroGroup.add(band);
+            });
+
+            const pumpSkid = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 1.1), metalDarkMat);
+            pumpSkid.position.set(1.25, 0.08, 0.2);
+            hydroGroup.add(pumpSkid);
+
+            [0.95, 1.55].forEach((px, idx) => {
+                const pumpBody = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.22, 0.32, 16).rotateZ(Math.PI / 2),
+                    new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x0284c7 : 0x475569, metalness: 0.75, roughness: 0.25 })
+                );
+                pumpBody.position.set(px, 0.45, 0.2);
+                const pumpMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 14), metalDarkMat);
+                pumpMotor.position.set(px, 0.78, 0.2);
+                hydroGroup.add(pumpBody, pumpMotor);
+            });
+
+            const v3vValve = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 16, 16),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 })
+            );
+            v3vValve.position.set(-2.5, 2.25, 2.1);
+            const v3vActuator = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 0.34, 0.24),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+            );
+            v3vActuator.position.set(-2.5, 2.55, 2.1);
+            hydroGroup.add(v3vValve, v3vActuator);
+
+            const pipeGroup = new THREE.Group();
+            scene.add(pipeGroup);
+
+            const insulatedPipeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75, metalness: 0.15 });
+
+            function createPipeSegment(p1, p2, radius, ringColorHex) {
+                const dir = new THREE.Vector3().subVectors(p2, p1);
+                const len = dir.length();
+                const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+
+                const pipeMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 14), insulatedPipeMat);
+                pipeMesh.position.copy(mid);
+                pipeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+                pipeGroup.add(pipeMesh);
+
+                const ringMat = new THREE.MeshBasicMaterial({ color: ringColorHex });
+                [0.25, 0.75].forEach(frac => {
+                    const rPos = new THREE.Vector3().lerpVectors(p1, p2, frac);
+                    const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.012, radius + 0.012, 0.08, 14), ringMat);
+                    ring.position.copy(rPos);
+                    ring.quaternion.copy(pipeMesh.quaternion);
+                    pipeGroup.add(ring);
+                });
+
+                const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.08, 12, 12), insulatedPipeMat);
+                joint.position.copy(p2);
+                pipeGroup.add(joint);
+            }
+
+            const supplyWaterPts = [
+                new THREE.Vector3(-5.6, 7.1, -2.5),
+                new THREE.Vector3(-4.3, 7.1, -3.6),
+                new THREE.Vector3(-3.05, 6.7, -3.4),
+                new THREE.Vector3(-3.05, 7.6, -1.4),
+                new THREE.Vector3(-6.05, 7.6, -1.4),
+                new THREE.Vector3(-6.05, 7.6, -0.45)
+            ];
+
+            const returnWaterPts = [
+                new THREE.Vector3(-6.05, 9.25, -0.45),
+                new THREE.Vector3(-6.05, 9.25, -1.75),
+                new THREE.Vector3(-5.6, 9.25, -1.75),
+                new THREE.Vector3(-5.6, 7.55, -2.5)
+            ];
+
+            for (let i = 0; i < supplyWaterPts.length - 1; i++) {
+                createPipeSegment(supplyWaterPts[i], supplyWaterPts[i + 1], 0.11, 0x0284c7);
+            }
+            for (let i = 0; i < returnWaterPts.length - 1; i++) {
+                createPipeSegment(returnWaterPts[i], returnWaterPts[i + 1], 0.11, 0x38bdf8);
+            }
+
+            const waterPulses = [];
+            const pulseGeo = new THREE.SphereGeometry(0.145, 10, 10);
+
+            function buildPolylineSampler(points) {
+                const segLens = [];
+                let total = 0;
+                for (let i = 0; i < points.length - 1; i++) {
+                    const l = points[i].distanceTo(points[i + 1]);
+                    segLens.push(l);
+                    total += l;
+                }
+                return function(t) {
+                    const targetDist = (t % 1) * total;
+                    let acc = 0;
+                    for (let i = 0; i < segLens.length; i++) {
+                        if (acc + segLens[i] >= targetDist) {
+                            const localT = (targetDist - acc) / segLens[i];
+                            return new THREE.Vector3().lerpVectors(points[i], points[i + 1], localT);
+                        }
+                        acc += segLens[i];
+                    }
+                    return points[points.length - 1].clone();
+                };
+            }
+
+            const sampleSupplyWater = buildPolylineSampler(supplyWaterPts);
+            const sampleReturnWater = buildPolylineSampler(returnWaterPts);
+
+            for (let i = 0; i < 14; i++) {
+                const m = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+                pipeGroup.add(m);
+                waterPulses.push({ mesh: m, t: i / 14, sampler: sampleSupplyWater, speed: 0.22 });
+            }
+            for (let i = 0; i < 10; i++) {
+                const m = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+                pipeGroup.add(m);
+                waterPulses.push({ mesh: m, t: i / 10, sampler: sampleReturnWater, speed: 0.22 });
+            }
+
+            const chillerPlumeCount = 36;
+            const chillerPlumes = [];
+            const plumeMat = new THREE.SpriteMaterial({
+                color: 0x93c5fd,
+                transparent: true,
+                opacity: 0.22,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            for (let i = 0; i < chillerPlumeCount; i++) {
+                const sp = new THREE.Sprite(plumeMat.clone());
+                const fanX = fanXs[i % 3];
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 0.15 + Math.random() * 0.45;
+                sp.position.set(fanX + Math.cos(angle) * rad, 3.2 + Math.random() * 2.2, Math.sin(angle) * rad);
+                sp.scale.set(0.65, 0.65, 1);
+                chillerGroup.add(sp);
+                chillerPlumes.push({
+                    sprite: sp,
+                    baseX: fanX + Math.cos(angle) * rad,
+                    baseZ: Math.sin(angle) * rad,
+                    progress: Math.random(),
+                    speed: 0.55 + Math.random() * 0.35
+                });
+            }
+
+            const dxGroup = new THREE.Group();
+            dxGroup.position.set(0.35, ctaBaseY, -3.7);
+            scene.add(dxGroup);
+
+            const dxW = 3.2, dxH = 2.15, dxD = 1.45;
+            [-dxW / 2 + 0.35, dxW / 2 - 0.35].forEach(dxx => {
+                [-dxD / 2 + 0.2, dxD / 2 - 0.2].forEach(dxz => {
+                    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.14, 12), rubberMat);
+                    pad.position.set(dxx, 0.07, dxz);
+                    dxGroup.add(pad);
+                });
+            });
+            const dxSkid = new THREE.Mesh(new THREE.BoxGeometry(dxW + 0.2, 0.16, dxD + 0.15), metalDarkMat);
+            dxSkid.position.set(0, 0.22, 0);
+            dxGroup.add(dxSkid);
+
+            const dxCasingMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.38, metalness: 0.45 });
+            const dxBody = new THREE.Mesh(new THREE.BoxGeometry(dxW, dxH, dxD), dxCasingMat);
+            dxBody.position.set(0, 0.3 + dxH / 2, 0);
+            dxBody.castShadow = true;
+            dxGroup.add(dxBody);
+
+            const dxCompDoor = new THREE.Mesh(
+                new THREE.BoxGeometry(0.98, dxH - 0.14, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.55, roughness: 0.3 })
+            );
+            dxCompDoor.position.set(dxW / 2 - 0.55, 0.3 + dxH / 2, dxD / 2 + 0.02);
+            const dxDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.22), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+            dxDisplay.position.set(dxW / 2 - 0.55, 0.3 + dxH * 0.68, dxD / 2 + 0.06);
+            dxGroup.add(dxCompDoor, dxDisplay);
+
+            const dxFanX = -0.52;
+            const dxFanY = 0.3 + dxH * 0.52;
+            const dxShroud = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.76, 0.76, 0.16, 28, 1, true).rotateX(Math.PI / 2),
+                metalDarkMat
+            );
+            dxShroud.position.set(dxFanX, dxFanY, dxD / 2 + 0.02);
+            const dxGuard = new THREE.Mesh(
+                new THREE.RingGeometry(0.22, 0.75, 28),
+                new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true })
+            );
+            dxGuard.position.set(dxFanX, dxFanY, dxD / 2 + 0.09);
+            dxGroup.add(dxShroud, dxGuard);
+
+            const dxFanRotor = new THREE.Group();
+            dxFanRotor.position.set(dxFanX, dxFanY, dxD / 2 + 0.03);
+            const dxHub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 16).rotateX(Math.PI / 2), metalDarkMat);
+            dxFanRotor.add(dxHub);
+            const dxBladeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.65, roughness: 0.25, side: THREE.DoubleSide });
+            for (let b = 0; b < 5; b++) {
+                const bp = new THREE.Group();
+                bp.rotation.z = (b / 5) * Math.PI * 2;
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.20, 0.025), dxBladeMat);
+                bl.position.set(0.38, 0, 0);
+                bl.rotation.x = 0.45;
+                bp.add(bl);
+                dxFanRotor.add(bp);
+            }
+            dxGroup.add(dxFanRotor);
+
+            const dxGasHotPts = [
+                new THREE.Vector3(1.55, 7.15, -2.95),
+                new THREE.Vector3(1.55, 7.15, -1.55),
+                new THREE.Vector3(-4.35, 7.15, -1.55),
+                new THREE.Vector3(-4.35, 9.25, -1.55),
+                new THREE.Vector3(-4.35, 9.25, -0.45)
+            ];
+            const dxLiquidPts = [
+                new THREE.Vector3(-4.35, 7.55, -0.45),
+                new THREE.Vector3(-4.35, 7.55, -1.82),
+                new THREE.Vector3(1.30, 7.55, -1.82),
+                new THREE.Vector3(1.30, 6.85, -2.95)
+            ];
+            for (let i = 0; i < dxGasHotPts.length - 1; i++) {
+                createPipeSegment(dxGasHotPts[i], dxGasHotPts[i + 1], 0.075, 0xf97316);
+            }
+            for (let i = 0; i < dxLiquidPts.length - 1; i++) {
+                createPipeSegment(dxLiquidPts[i], dxLiquidPts[i + 1], 0.06, 0xfbbf24);
+            }
+
+            const sampleDxHot = buildPolylineSampler(dxGasHotPts);
+            const sampleDxLiq = buildPolylineSampler(dxLiquidPts);
+            const dxPulses = [];
+            const dxPulseGeo = new THREE.SphereGeometry(0.11, 10, 10);
+            for (let i = 0; i < 12; i++) {
+                const m = new THREE.Mesh(dxPulseGeo, new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+                pipeGroup.add(m);
+                dxPulses.push({ mesh: m, t: i / 12, sampler: sampleDxHot, speed: 0.28 });
+            }
+            for (let i = 0; i < 10; i++) {
+                const m = new THREE.Mesh(dxPulseGeo, new THREE.MeshBasicMaterial({ color: 0xfcd34d }));
+                pipeGroup.add(m);
+                dxPulses.push({ mesh: m, t: i / 10, sampler: sampleDxLiq, speed: 0.28 });
+            }
+
+            const ductGroup = new THREE.Group();
+            scene.add(ductGroup);
+
+            function addGalvaDuct(cx, cy, cz, w, h, d, axis) {
+                const geo = new THREE.BoxGeometry(w, h, d);
+                const mesh = new THREE.Mesh(geo, galvaDuctMat);
+                mesh.position.set(cx, cy, cz);
+                ductGroup.add(mesh);
+
+                const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
+                edges.position.set(cx, cy, cz);
+                ductGroup.add(edges);
+
+                if (axis === 'x') {
+                    const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.10, h + 0.20, d + 0.20), flangeMat);
+                    f1.position.set(cx - w / 2, cy, cz);
+                    const f2 = new THREE.Mesh(new THREE.BoxGeometry(0.10, h + 0.20, d + 0.20), flangeMat);
+                    f2.position.set(cx + w / 2, cy, cz);
+                    ductGroup.add(f1, f2);
+                } else if (axis === 'y') {
+                    const f1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.20, 0.10, d + 0.20), flangeMat);
+                    f1.position.set(cx, cy - h / 2, cz);
+                    const f2 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.20, 0.10, d + 0.20), flangeMat);
+                    f2.position.set(cx, cy + h / 2, cz);
+                    ductGroup.add(f1, f2);
+                } else if (axis === 'z') {
+                    const f1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.20, h + 0.20, 0.10), flangeMat);
+                    f1.position.set(cx, cy, cz - d / 2);
+                    const f2 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.20, h + 0.20, 0.10), flangeMat);
+                    f2.position.set(cx, cy, cz + d / 2);
+                    ductGroup.add(f1, f2);
+                }
+            }
+
+            function addSegmentedGalvaElbow(arcCenter, radius, startAngle, endAngle, secW, secH, secD, plane = 'xy', segments = 5) {
+                const elbowGroup = new THREE.Group();
+                const dTheta = (endAngle - startAngle) / segments;
+                const chordLen = 2 * radius * Math.sin(Math.abs(dTheta) / 2) * 1.03;
+
+                for (let i = 0; i < segments; i++) {
+                    const thetaMid = startAngle + (i + 0.5) * dTheta;
+                    const thetaJoint = startAngle + i * dTheta;
+
+                    const segMesh = new THREE.Mesh(new THREE.BoxGeometry(secW, chordLen, secD), galvaDuctMat);
+                    const segEdges = new THREE.LineSegments(
+                        new THREE.EdgesGeometry(new THREE.BoxGeometry(secW, chordLen, secD)),
+                        new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+                    );
+                    const jointFlange = new THREE.Mesh(new THREE.BoxGeometry(secW + 0.18, 0.07, secD + 0.18), flangeMat);
+
+                    if (plane === 'xy') {
+                        segMesh.position.set(arcCenter.x + radius * Math.cos(thetaMid), arcCenter.y + radius * Math.sin(thetaMid), arcCenter.z);
+                        segMesh.rotation.z = thetaMid;
+                        segEdges.position.copy(segMesh.position);
+                        segEdges.rotation.copy(segMesh.rotation);
+                        jointFlange.position.set(arcCenter.x + radius * Math.cos(thetaJoint), arcCenter.y + radius * Math.sin(thetaJoint), arcCenter.z);
+                        jointFlange.rotation.z = thetaJoint;
+                    } else if (plane === 'xz') {
+                        segMesh.position.set(arcCenter.x + radius * Math.cos(thetaMid), arcCenter.y, arcCenter.z + radius * Math.sin(thetaMid));
+                        segMesh.rotation.z = Math.PI / 2;
+                        segMesh.rotation.y = -thetaMid + Math.PI / 2;
+                        segEdges.position.copy(segMesh.position);
+                        segEdges.rotation.copy(segMesh.rotation);
+                        jointFlange.position.set(arcCenter.x + radius * Math.cos(thetaJoint), arcCenter.y, arcCenter.z + radius * Math.sin(thetaJoint));
+                        jointFlange.rotation.z = Math.PI / 2;
+                        jointFlange.rotation.y = -thetaJoint + Math.PI / 2;
+                    }
+
+                    elbowGroup.add(segMesh, segEdges, jointFlange);
+                }
+
+                const endFlange = new THREE.Mesh(new THREE.BoxGeometry(secW + 0.18, 0.07, secD + 0.18), flangeMat);
+                if (plane === 'xy') {
+                    endFlange.position.set(arcCenter.x + radius * Math.cos(endAngle), arcCenter.y + radius * Math.sin(endAngle), arcCenter.z);
+                    endFlange.rotation.z = endAngle;
+                } else {
+                    endFlange.position.set(arcCenter.x + radius * Math.cos(endAngle), arcCenter.y, arcCenter.z + radius * Math.sin(endAngle));
+                    endFlange.rotation.z = Math.PI / 2;
+                    endFlange.rotation.y = -endAngle + Math.PI / 2;
+                }
+                elbowGroup.add(endFlange);
+                ductGroup.add(elbowGroup);
+            }
+
+            function addRoofCurb(x, z, w, d) {
+                const curb = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.55, 1.15, d + 0.55),
+                    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 })
+                );
+                curb.position.set(x, 5.95, z);
+                ductGroup.add(curb);
+
+                const flashing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.75, 0.08, d + 0.75), flangeMat);
+                flashing.position.set(x, 6.52, z);
+                ductGroup.add(flashing);
+            }
+
+            const flexSupply = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.50, 1.75), flexibleCanvasMat);
+            flexSupply.position.set(2.46, supplyLevelY, 1.2);
+            ductGroup.add(flexSupply);
+
+            addGalvaDuct(3.46, supplyLevelY, 1.2, 1.68, 1.48, 1.72, 'x');
+
+            addSegmentedGalvaElbow(new THREE.Vector3(4.30, 6.95, 1.2), 1.10, Math.PI / 2, 0, 1.48, 0.4, 1.72, 'xy', 5);
+
+            [3.2, 4.1].forEach(sx => {
+                const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.05, 0.11), flangeMat);
+                leg1.position.set(sx, 6.78, 1.95);
+                const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.05, 0.11), flangeMat);
+                leg2.position.set(sx, 6.78, 0.45);
+                ductGroup.add(leg1, leg2);
+            });
+
+            addGalvaDuct(5.40, 6.12, 1.2, 1.48, 1.66, 1.72, 'y');
+            addRoofCurb(5.40, 1.2, 1.48, 1.72);
+            addGalvaDuct(4.0, 4.95, 0.4, 11.0, 0.72, 2.5, 'x');
+
+            addGalvaDuct(3.07, 0.75, -3.35, 8.55, 0.88, 0.88, 'x');
+            addSegmentedGalvaElbow(new THREE.Vector3(7.35, 1.60, -3.35), 0.85, -Math.PI / 2, 0, 0.88, 0.3, 0.88, 'xy', 5);
+            addGalvaDuct(8.20, 5.63, -3.35, 0.90, 8.07, 0.90, 'y');
+            addRoofCurb(8.20, -3.35, 0.90, 0.90);
+            addSegmentedGalvaElbow(new THREE.Vector3(7.35, 9.67, -3.35), 0.85, 0, Math.PI / 2, 0.90, 0.3, 0.90, 'xy', 5);
+            addGalvaDuct(5.50, extractLevelY, -3.35, 3.70, 0.90, 0.90, 'x');
+            addSegmentedGalvaElbow(new THREE.Vector3(3.65, extractLevelY, -2.10), 1.25, -Math.PI / 2, -Math.PI, 0.90, 0.3, 0.90, 'xz', 5);
+            addGalvaDuct(2.40, extractLevelY, -0.53, 0.92, 0.92, 3.14, 'z');
+
+            const flexExtract = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.32), flexibleCanvasMat);
+            flexExtract.position.set(2.40, extractLevelY, 1.12);
+            ductGroup.add(flexExtract);
+
+            const cleanroomGroup = new THREE.Group();
+            scene.add(cleanroomGroup);
+
+            const crCenterX = 4.0, crW = 11.6, crH = 4.55, crD = 6.2;
+            const epoxyFloor = new THREE.Mesh(
+                new THREE.BoxGeometry(crW, 0.12, crD),
+                new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.25, metalness: 0.15 })
+            );
+            epoxyFloor.position.set(crCenterX, 0.06, 0);
+            epoxyFloor.receiveShadow = true;
+            cleanroomGroup.add(epoxyFloor);
+
+            const crBackWall = new THREE.Mesh(
+                new THREE.BoxGeometry(crW, crH, 0.18),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
+            );
+            crBackWall.position.set(crCenterX, crH / 2 + 0.1, -crD / 2);
+            cleanroomGroup.add(crBackWall);
+
+            const crCeiling = new THREE.Mesh(
+                new THREE.BoxGeometry(crW, 0.12, crD),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
+            );
+            crCeiling.position.set(crCenterX, 4.58, 0);
+            cleanroomGroup.add(crCeiling);
+
+            const crGlassMat = new THREE.MeshPhysicalMaterial({
+                color: 0x7dd3fc,
+                transparent: true,
+                opacity: 0.13,
+                roughness: 0.06,
+                depthWrite: false
+            });
+            const crFrontGlass = new THREE.Mesh(new THREE.PlaneGeometry(crW, crH), crGlassMat);
+            crFrontGlass.position.set(crCenterX, crH / 2 + 0.1, crD / 2);
+            cleanroomGroup.add(crFrontGlass);
+
+            [-crW / 2, crW / 2].forEach(dx => {
+                const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(crD, crH), crGlassMat);
+                sideGlass.position.set(crCenterX + dx, crH / 2 + 0.1, 0);
+                sideGlass.rotation.y = Math.PI / 2;
+                cleanroomGroup.add(sideGlass);
+            });
+
+            const crMullionMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 });
+            [-crW / 2, -crW / 6, crW / 6, crW / 2].forEach(dx => {
+                const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, crH, 0.12), crMullionMat);
+                mullion.position.set(crCenterX + dx, crH / 2 + 0.1, crD / 2);
+                cleanroomGroup.add(mullion);
+            });
+
+            const hepaPositionsX = [0.6, 4.0, 7.4];
+            const hepaFrameMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, metalness: 0.75, roughness: 0.25 });
+            const hepaGridMat = new THREE.MeshStandardMaterial({
+                color: 0x99f6e4,
+                emissive: 0x0d9488,
+                emissiveIntensity: 0.45,
+                roughness: 0.4
+            });
+
+            hepaPositionsX.forEach(hx => {
+                const housing = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.28, 2.1), hepaFrameMat);
+                housing.position.set(hx, 4.52, 0);
+                const diffuserFace = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.05, 1.9), hepaGridMat);
+                diffuserFace.position.set(hx, 4.38, 0);
+                cleanroomGroup.add(housing, diffuserFace);
+            });
+
+            const exhaustGrilleMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.75, roughness: 0.3 });
+            hepaPositionsX.forEach(gx => {
+                const grilleBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 0.16), exhaustGrilleMat);
+                grilleBox.position.set(gx, 0.75, -crD / 2 + 0.12);
+                cleanroomGroup.add(grilleBox);
+            });
+
+            const inoxMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 });
+            const benchTop = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.10, 1.65), inoxMat);
+            benchTop.position.set(crCenterX, 1.05, 0.15);
+            benchTop.castShadow = true;
+            cleanroomGroup.add(benchTop);
+
+            [-3.5, 0, 3.5].forEach(lx => {
+                [-0.68, 0.68].forEach(lz => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.95, 12), inoxMat);
+                    leg.position.set(crCenterX + lx, 0.52, 0.15 + lz);
+                    cleanroomGroup.add(leg);
+                });
+            });
+
+            const isoHood = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 1.05, 1.15),
+                new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25, roughness: 0.1 })
+            );
+            isoHood.position.set(crCenterX, 1.62, 0.15);
+            const isoEdges = new THREE.LineSegments(
+                new THREE.EdgesGeometry(new THREE.BoxGeometry(2.4, 1.05, 1.15)),
+                new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+            );
+            isoEdges.position.set(crCenterX, 1.62, 0.15);
+            cleanroomGroup.add(isoHood, isoEdges);
+
+            const statusBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 0.75, 0.08),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+            );
+            statusBoard.position.set(crCenterX + 4.3, 3.2, -crD / 2 + 0.14);
+            cleanroomGroup.add(statusBoard);
+
+            function getSimpleFluxTerracePoint(s, laneY, laneZ, slotIdx, phase, waveFreq, waveAmp, swirlRadius, time, fanMult) {
+                let x = 0, y = supplyLevelY, z = 0;
+
+                if (s < 0.32) {
+                    const t = s / 0.32;
+                    x = -12.2 + t * 14.5;
+                    let contract = 0.82;
+                    if (x < -10.8) contract = 0.48;
+                    else if (x > 1.9) contract = 0.48;
+                    y = supplyLevelY + laneY * contract + Math.sin(x * waveFreq - time * 3.5 + phase) * (waveAmp * 0.8);
+                    z = 1.2 + laneZ * contract + Math.cos(x * (waveFreq * 0.9) - time * 3.2 + phase) * waveAmp;
+                    if (x > -9.3 && x < -8.3) {
+                        const fFactor = Math.sin(((x + 9.3) / 1.0) * Math.PI);
+                        y += Math.sin(y * 12.0) * 0.05 * fFactor;
+                    }
+                    if (x > -1.5 && x < 2.1) {
+                        const norm = (x - (-1.5)) / 3.6;
+                        const bell = Math.sin(norm * Math.PI);
+                        const swirlAngle = time * 11 * fanMult + phase + norm * 4.5;
+                        const radial = swirlRadius * 0.78 * (0.42 + 0.65 * bell);
+                        y = supplyLevelY + laneY * 0.5 * (1 - bell * 0.55) + Math.sin(swirlAngle) * radial;
+                        z = 1.2 + laneZ * 0.5 * (1 - bell * 0.55) + Math.cos(swirlAngle) * radial;
+                    }
+                } else if (s < 0.48) {
+                    const t = (s - 0.32) / 0.16;
+                    const targetHepaX = hepaPositionsX[slotIdx];
+                    if (t < 0.25) {
+                        const lt = t / 0.25;
+                        x = 2.3 + lt * 2.0;
+                        y = supplyLevelY + laneY * 0.36;
+                        z = 1.2 + laneZ * 0.42;
+                    } else if (t < 0.48) {
+                        const lt = (t - 0.25) / 0.23;
+                        const theta = (Math.PI / 2) * (1 - lt);
+                        const r = 1.10 + laneY * 0.32;
+                        x = 4.30 + r * Math.cos(theta);
+                        y = 6.95 + r * Math.sin(theta);
+                        z = 1.2 + laneZ * 0.42;
+                    } else if (t < 0.72) {
+                        const lt = (t - 0.48) / 0.24;
+                        x = 5.40 + laneY * 0.32;
+                        y = 6.95 - lt * (6.95 - 4.95);
+                        z = 1.2 * (1 - lt * 0.6) + laneZ * 0.42;
+                    } else {
+                        const lt = (t - 0.72) / 0.28;
+                        x = 5.40 + lt * (targetHepaX - 5.40);
+                        y = 4.95 + laneY * 0.18;
+                        z = 0.48 * (1 - lt) + laneZ * 0.52;
+                    }
+                } else if (s < 0.68) {
+                    const t = (s - 0.48) / 0.20;
+                    const baseHepaX = hepaPositionsX[slotIdx];
+                    const spread = 1.0 + t * 0.28;
+                    x = baseHepaX + laneY * 0.62 * spread + Math.sin(t * 4.0 + phase) * 0.03;
+                    y = 4.45 - t * 3.73;
+                    const pullBack = Math.pow(t, 2.4) * 2.4;
+                    z = laneZ * 0.68 * spread - pullBack;
+                } else if (s < 0.85) {
+                    const t = (s - 0.68) / 0.17;
+                    const startX = hepaPositionsX[slotIdx];
+                    if (t < 0.22) {
+                        const lt = t / 0.22;
+                        x = startX + lt * (7.35 - startX);
+                        y = 0.75 + laneY * 0.2;
+                        z = -3.35 + laneZ * 0.2;
+                    } else if (t < 0.32) {
+                        const lt = (t - 0.22) / 0.10;
+                        const theta = -Math.PI / 2 + lt * (Math.PI / 2);
+                        const r = 0.85 + laneY * 0.2;
+                        x = 7.35 + r * Math.cos(theta);
+                        y = 1.60 + r * Math.sin(theta);
+                        z = -3.35 + laneZ * 0.2;
+                    } else if (t < 0.58) {
+                        const lt = (t - 0.32) / 0.26;
+                        x = 8.20 + laneY * 0.22;
+                        y = 1.60 + lt * (9.67 - 1.60);
+                        z = -3.35 + laneZ * 0.22;
+                    } else if (t < 0.68) {
+                        const lt = (t - 0.58) / 0.10;
+                        const theta = lt * (Math.PI / 2);
+                        const r = 0.85 + laneY * 0.22;
+                        x = 7.35 + r * Math.cos(theta);
+                        y = 9.67 + r * Math.sin(theta);
+                        z = -3.35 + laneZ * 0.22;
+                    } else if (t < 0.82) {
+                        const lt = (t - 0.68) / 0.14;
+                        x = 7.35 - lt * (7.35 - 3.65);
+                        y = extractLevelY + laneY * 0.22;
+                        z = -3.35 + laneZ * 0.22;
+                    } else if (t < 0.90) {
+                        const lt = (t - 0.82) / 0.08;
+                        const theta = -Math.PI / 2 - lt * (Math.PI / 2);
+                        const r = 1.25 + laneZ * 0.22;
+                        x = 3.65 + r * Math.cos(theta);
+                        y = extractLevelY + laneY * 0.22;
+                        z = -2.10 + r * Math.sin(theta);
+                    } else {
+                        const lt = (t - 0.90) / 0.10;
+                        x = 2.40 + laneZ * 0.22;
+                        y = extractLevelY + laneY * 0.22;
+                        z = -2.10 + lt * (1.20 - (-2.10));
+                    }
+                } else {
+                    const t = (s - 0.85) / 0.15;
+                    if (t < 0.74) {
+                        const lt = t / 0.74;
+                        x = 2.40 - lt * (2.40 - (-9.0));
+                        y = extractLevelY + laneY * 0.36;
+                        z = 1.2 + laneZ * 0.55;
+                        if (x > -6.8 && x < -4.0) {
+                            const norm = (-4.0 - x) / 2.8;
+                            const bell = Math.sin(norm * Math.PI);
+                            const swirlAngle = -time * 11 * fanMult + phase + norm * 4.2;
+                            const radial = swirlRadius * 0.55 * (0.4 + 0.65 * bell);
+                            y = extractLevelY + Math.sin(swirlAngle) * radial;
+                            z = 1.2 + Math.cos(swirlAngle) * radial;
+                        }
+                    } else {
+                        const lt = (t - 0.74) / 0.26;
+                        const plumeSpread = lt > 0.55 ? 1.0 + (lt - 0.55) * 3.8 : 1.0;
+                        x = -9.0 + laneY * 0.24 * plumeSpread;
+                        y = extractLevelY + lt * 3.3;
+                        z = 1.2 + laneZ * 0.24 * plumeSpread;
+                    }
+                }
+
+                return { x, y, z };
+            }
+
+            const colOutdoorHot = new THREE.Color(0xf97316);
+            const colOutdoorCold = new THREE.Color(0x60a5fa);
+            const colCold = new THREE.Color(0x38bdf8);
+            const colHot = new THREE.Color(0xfb923c);
+            const colSterile = new THREE.Color(0x2dd4bf);
+            const colExhaust = new THREE.Color(0xf43f5e);
+            const tempColor = new THREE.Color();
+
+            function computeSimpleFluxThermalColor(s, targetCol) {
+                if (currentMode === 'summer') {
+                    if (s < 0.12) targetCol.copy(colOutdoorHot);
+                    else if (s < 0.18) targetCol.lerpColors(colOutdoorHot, colCold, (s - 0.12) / 0.06);
+                    else if (s < 0.48) targetCol.copy(colCold);
+                    else if (s < 0.67) targetCol.lerpColors(colCold, colSterile, ((s - 0.48) / 0.19) * 0.55);
+                    else targetCol.lerpColors(colSterile, colExhaust, Math.min(1, (s - 0.67) / 0.16));
+                } else {
+                    if (s < 0.18) targetCol.copy(colOutdoorCold);
+                    else if (s < 0.23) targetCol.lerpColors(colOutdoorCold, colHot, (s - 0.18) / 0.05);
+                    else if (s < 0.48) targetCol.copy(colHot);
+                    else if (s < 0.67) targetCol.lerpColors(colHot, colSterile, ((s - 0.48) / 0.19) * 0.45);
+                    else targetCol.lerpColors(colSterile, colExhaust, Math.min(1, (s - 0.67) / 0.16));
+                }
+            }
+
+            function createAirMistTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+                grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.18)');
+                grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.05)');
+                grad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 128, 128);
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            const mistTexture = createAirMistTexture();
+            const MIST_COUNT = 215;
+            const mistGroup = new THREE.Group();
+            scene.add(mistGroup);
+            const mistSprites = [];
+
+            for (let i = 0; i < MIST_COUNT; i++) {
+                const mat = new THREE.SpriteMaterial({
+                    map: mistTexture,
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.22,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const sprite = new THREE.Sprite(mat);
+                const baseScale = 1.2 + Math.random() * 1.25;
+                sprite.scale.set(baseScale * 1.3, baseScale, 1);
+
+                const data = {
+                    sprite,
+                    s: Math.random(),
+                    laneY: (Math.random() - 0.5) * 2.35,
+                    laneZ: (Math.random() - 0.5) * 2.15,
+                    slotIdx: i % 3,
+                    speed: 0.0014 + Math.random() * 0.0007,
+                    phase: Math.random() * Math.PI * 2
+                };
+                mistSprites.push(data);
+                mistGroup.add(sprite);
+            }
+
+            const STREAM_COUNT = 96;
+            const TRAIL_POINTS = 14;
+            const streams = [];
+            const streamGroup = new THREE.Group();
+            scene.add(streamGroup);
+
+            for (let i = 0; i < STREAM_COUNT; i++) {
+                const positions = new Float32Array(TRAIL_POINTS * 3);
+                const colors = new Float32Array(TRAIL_POINTS * 3);
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+                const mat = new THREE.LineBasicMaterial({
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.80,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                const line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                streamGroup.add(line);
+
+                const startS = Math.random();
+                const sData = {
+                    line,
+                    geo,
+                    headS: startS,
+                    laneY: (Math.random() - 0.5) * 2.45,
+                    laneZ: (Math.random() - 0.5) * 2.25,
+                    slotIdx: i % 3,
+                    speed: 0.0018 + Math.random() * 0.0008,
+                    waveFreq: 1.5 + Math.random() * 1.5,
+                    waveAmp: 0.06 + Math.random() * 0.06,
+                    phase: Math.random() * Math.PI * 2,
+                    swirlRadius: 0.32 + Math.random() * 0.78,
+                    history: []
+                };
+
+                const initPt = getSimpleFluxTerracePoint(
+                    startS, sData.laneY, sData.laneZ, sData.slotIdx, sData.phase, sData.waveFreq, sData.waveAmp, sData.swirlRadius, 0, 1.2
+                );
+                for (let p = 0; p < TRAIL_POINTS; p++) {
+                    sData.history.push(new THREE.Vector3(initPt.x, initPt.y, initPt.z));
+                }
+                streams.push(sData);
+            }
+
+            const DUST_COUNT = 70;
+            const dustData = [];
+            const dustGeo = new THREE.SphereGeometry(0.042, 6, 6);
+            const dustMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.85 });
+            const dustInstancedMesh = new THREE.InstancedMesh(dustGeo, dustMat, DUST_COUNT);
+            scene.add(dustInstancedMesh);
+            const dummy = new THREE.Object3D();
+
+            for (let i = 0; i < DUST_COUNT; i++) {
+                dustData.push({
+                    x: -12.0 + Math.random() * 2.8,
+                    y: supplyLevelY + (Math.random() - 0.5) * 1.5,
+                    z: 1.2 + (Math.random() - 0.5) * 1.6,
+                    speed: 0.04 + Math.random() * 0.025,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            let isPlaying = true;
+            let currentMode = 'summer';
+            let fanSpeedMultiplier = 1.2;
+            let flowDisplayMode = 'realistic';
+            let showLabels = true;
+
+            const labelAnchors = [
+                { el: document.getElementById('lbl-airneuf'), pos: new THREE.Vector3(-11.8, 9.1, 1.2) },
+                { el: document.getElementById('lbl-filtre'), pos: new THREE.Vector3(-8.8, 9.45, 1.2) },
+                { el: document.getElementById('lbl-bf'), pos: new THREE.Vector3(-6.05, 9.45, 1.2) },
+                { el: document.getElementById('lbl-bc'), pos: new THREE.Vector3(-4.35, 9.45, 1.2) },
+                { el: document.getElementById('lbl-humid'), pos: new THREE.Vector3(-2.75, 9.45, 1.2) },
+                { el: document.getElementById('lbl-fan'), pos: new THREE.Vector3(0.1, 9.45, 1.2) },
+                { el: document.getElementById('lbl-soufflage'), pos: new THREE.Vector3(4.8, 8.95, 1.2) },
+                { el: document.getElementById('lbl-hepa'), pos: new THREE.Vector3(4.0, 4.75, 1.3) },
+                { el: document.getElementById('lbl-cleanroom'), pos: new THREE.Vector3(1.2, 2.75, 1.6) },
+                { el: document.getElementById('lbl-exhaust'), pos: new THREE.Vector3(-6.5, 12.15, 1.2) },
+                { el: document.getElementById('lbl-chiller'), pos: new THREE.Vector3(-8.6, 9.65, -3.7) },
+                { el: document.getElementById('lbl-hydraulique'), pos: new THREE.Vector3(-4.3, 8.75, -3.6) },
+                { el: document.getElementById('lbl-dx'), pos: new THREE.Vector3(0.35, 9.0, -3.7) }
+            ];
+
+            function updateLabelsPosition() {
+                if (!showLabels) {
+                    labelAnchors.forEach(item => { item.el.style.opacity = '0'; });
+                    return;
+                }
+                const widthHalf = window.innerWidth / 2;
+                const heightHalf = window.innerHeight / 2;
+
+                labelAnchors.forEach(item => {
+                    const vector = item.pos.clone();
+                    vector.project(camera);
+
+                    if (vector.z > 1) {
+                        item.el.style.opacity = '0';
+                    } else {
+                        const x = (vector.x * widthHalf) + widthHalf;
+                        const y = -(vector.y * heightHalf) + heightHalf;
+                        item.el.style.left = `${x}px`;
+                        item.el.style.top = `${y}px`;
+                        item.el.style.opacity = '1';
+                    }
+                });
+            }
+
+            let targetCamPos = null;
+            let targetLookAt = null;
+
+            function setCameraPreset(pos, look) {
+                targetCamPos = new THREE.Vector3(...pos);
+                targetLookAt = new THREE.Vector3(...look);
+            }
+
+            const btnPlay = document.getElementById('btn-play');
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            const fanSpeedSlider = document.getElementById('fan-speed-slider');
+            const rpmDisplay = document.getElementById('rpm-display');
+            const airflowDisplay = document.getElementById('airflow-display');
+            const cleanroomEnvDisplay = document.getElementById('cleanroom-env-display');
+
+            const btnSummer = document.getElementById('btn-summer');
+            const btnWinter = document.getElementById('btn-winter');
+            const modeDot = document.getElementById('mode-dot');
+            const modeLabel = document.getElementById('mode-label');
+            const lblAnVal = document.getElementById('lbl-an-val');
+            const lblSoufflageVal = document.getElementById('lbl-soufflage-val');
+            const lblChillerVal = document.getElementById('lbl-chiller-val');
+            const lblDxVal = document.getElementById('lbl-dx-val');
+            const lblHumidVal = document.getElementById('lbl-humid-val');
+            const chillerStatusDisplay = document.getElementById('chiller-status-display');
+
+            const btnFlowStyle = document.getElementById('btn-flow-style');
+            const flowStyleText = document.getElementById('flow-style-text');
+            const btnLabels = document.getElementById('btn-labels');
+
+            btnPlay.addEventListener('click', () => {
+                isPlaying = !isPlaying;
+                playIcon.textContent = isPlaying ? '⏸' : '▶';
+                playText.textContent = isPlaying ? 'Pause' : 'Lecture';
+            });
+
+            btnLabels.addEventListener('click', () => {
+                showLabels = !showLabels;
+                btnLabels.textContent = showLabels ? 'Labels : ON' : 'Labels : OFF';
+            });
+
+            fanSpeedSlider.addEventListener('input', (e) => {
+                fanSpeedMultiplier = parseFloat(e.target.value);
+                const rpm = Math.round(fanSpeedMultiplier * 1200);
+                const debitSouff = Math.round(fanSpeedMultiplier * 10350);
+                const debitExtr = Math.round(debitSouff * 0.95);
+                rpmDisplay.textContent = `${rpm} tr/m`;
+                airflowDisplay.textContent = `${debitSouff.toLocaleString('fr-FR')} / ${debitExtr.toLocaleString('fr-FR')} m³/h`;
+            });
+
+            btnFlowStyle.addEventListener('click', () => {
+                if (flowDisplayMode === 'realistic') {
+                    flowDisplayMode = 'streamlines';
+                    mistGroup.visible = false;
+                    streams.forEach(s => { s.line.material.opacity = 0.94; });
+                    flowStyleText.textContent = 'Flux : Filets seuls';
+                } else {
+                    flowDisplayMode = 'realistic';
+                    mistGroup.visible = true;
+                    streams.forEach(s => { s.line.material.opacity = 0.80; });
+                    flowStyleText.textContent = 'Flux : Brume + Filets';
+                }
+            });
+
+            function switchMode(mode) {
+                currentMode = mode;
+                if (mode === 'summer') {
+                    btnSummer.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow transition cursor-pointer';
+                    btnWinter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+                    coldCoil.finMat.emissiveIntensity = 0.48;
+                    coldCoil.tubeMat.emissiveIntensity = 0.8;
+                    hotCoil.finMat.emissiveIntensity = 0.05;
+                    hotCoil.tubeMat.emissiveIntensity = 0.08;
+                    coldLight.intensity = 2.6;
+                    hotLight.intensity = 0.15;
+                    modeDot.className = 'w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8]';
+                    modeLabel.textContent = 'Mode Été — Eau Glacée Active (32°C → 18°C)';
+                    modeLabel.className = 'text-xs font-bold text-sky-300';
+                    lblAnVal.textContent = 'PRISE AIR NEUF (32°C)';
+                    lblAnVal.className = 'text-xs font-extrabold text-orange-300';
+                    lblSoufflageVal.textContent = 'SOUFFLAGE (18°C)';
+                    lblSoufflageVal.className = 'text-xs font-extrabold text-sky-300';
+                    lblChillerVal.textContent = 'GROUPE EAU GLACÉE (7°C / 12°C)';
+                    lblChillerVal.className = 'text-xs font-extrabold text-sky-300';
+                    lblDxVal.textContent = 'GROUPE DÉTENTE DIRECTE (VEILLE)';
+                    lblDxVal.className = 'text-xs font-extrabold text-slate-400';
+                    lblHumidVal.textContent = 'HUMIDIFICATEUR (RÉGUL. 50%)';
+                    lblHumidVal.className = 'text-xs font-extrabold text-cyan-200';
+                    chillerStatusDisplay.textContent = 'GEG Actif (7°C) • DX Veille';
+                    chillerStatusDisplay.className = 'text-xs font-mono font-extrabold text-sky-300';
+                    cleanroomEnvDisplay.textContent = '20.5°C • 50% HR • +15 Pa';
+                    cleanroomEnvDisplay.className = 'text-xs font-mono font-extrabold text-sky-300';
+                } else {
+                    btnWinter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white shadow transition cursor-pointer';
+                    btnSummer.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+                    hotCoil.finMat.emissiveIntensity = 0.48;
+                    hotCoil.tubeMat.emissiveIntensity = 0.8;
+                    coldCoil.finMat.emissiveIntensity = 0.05;
+                    coldCoil.tubeMat.emissiveIntensity = 0.08;
+                    hotLight.intensity = 2.6;
+                    coldLight.intensity = 0.15;
+                    modeDot.className = 'w-3 h-3 rounded-full bg-orange-400 shadow-[0_0_12px_#fb923c]';
+                    modeLabel.textContent = 'Mode Hiver — Groupe DX Chauffage + Vapeur (5°C → 24°C)';
+                    modeLabel.className = 'text-xs font-bold text-orange-300';
+                    lblAnVal.textContent = 'PRISE AIR NEUF (5°C)';
+                    lblAnVal.className = 'text-xs font-extrabold text-sky-300';
+                    lblSoufflageVal.textContent = 'SOUFFLAGE (24°C)';
+                    lblSoufflageVal.className = 'text-xs font-extrabold text-orange-300';
+                    lblChillerVal.textContent = 'GROUPE EAU GLACÉE (ARRÊT)';
+                    lblChillerVal.className = 'text-xs font-extrabold text-slate-400';
+                    lblDxVal.textContent = 'GROUPE DÉTENTE DIRECTE (ACTIF)';
+                    lblDxVal.className = 'text-xs font-extrabold text-orange-300';
+                    lblHumidVal.textContent = 'HUMIDIFICATEUR VAPEUR (ACTIF)';
+                    lblHumidVal.className = 'text-xs font-extrabold text-cyan-300';
+                    chillerStatusDisplay.textContent = 'GEG Arrêt • DX Chauffage Actif';
+                    chillerStatusDisplay.className = 'text-xs font-mono font-extrabold text-orange-300';
+                    cleanroomEnvDisplay.textContent = '21.5°C • 50% HR • +15 Pa';
+                    cleanroomEnvDisplay.className = 'text-xs font-mono font-extrabold text-orange-300';
+                }
+            }
+
+            btnSummer.addEventListener('click', () => switchMode('summer'));
+            btnWinter.addEventListener('click', () => switchMode('winter'));
+
+            document.getElementById('cam-iso').addEventListener('click', () => setCameraPreset([1.0, 12.2, 35.5], [0.0, 5.2, 0]));
+            document.getElementById('cam-terrace').addEventListener('click', () => setCameraPreset([-2.5, 10.6, 17.5], [-2.8, 8.8, 1.2]));
+            document.getElementById('cam-chiller').addEventListener('click', () => setCameraPreset([-5.8, 11.4, 7.2], [-6.6, 8.1, -2.5]));
+            document.getElementById('cam-dx').addEventListener('click', () => setCameraPreset([2.2, 10.4, 6.2], [-0.8, 7.8, -2.5]));
+            document.getElementById('cam-cleanroom').addEventListener('click', () => setCameraPreset([4.0, 3.4, 15.5], [4.0, 2.3, 0]));
+
+            controls.addEventListener('start', () => {
+                targetCamPos = null;
+                targetLookAt = null;
+            });
+
+            document.getElementById('btn-fullscreen').addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const clock = new THREE.Clock();
+            let elapsedTime = 0;
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const delta = Math.min(clock.getDelta(), 0.05);
+
+                if (targetCamPos && targetLookAt) {
+                    camera.position.lerp(targetCamPos, 0.07);
+                    controls.target.lerp(targetLookAt, 0.07);
+                    if (camera.position.distanceTo(targetCamPos) < 0.06) {
+                        targetCamPos = null;
+                        targetLookAt = null;
+                    }
+                }
+
+                if (isPlaying) {
+                    elapsedTime += delta;
+
+                    fanRotor.rotation.x -= delta * 14 * fanSpeedMultiplier;
+                    extractFanRotor.rotation.x += delta * 14 * fanSpeedMultiplier;
+
+                    const isChillerActive = (currentMode === 'summer');
+                    const isDxActive = (currentMode === 'winter');
+
+                    chillerFanRotors.forEach(cRot => {
+                        if (isChillerActive) {
+                            cRot.rotation.y += delta * 16;
+                        }
+                    });
+
+                    if (isDxActive) {
+                        dxFanRotor.rotation.z -= delta * 17;
+                    }
+
+                    chillerPlumes.forEach(pl => {
+                        pl.sprite.visible = isChillerActive;
+                        if (isChillerActive) {
+                            pl.progress = (pl.progress + delta * pl.speed) % 1;
+                            const spread = 1 + pl.progress * 0.9;
+                            pl.sprite.position.set(pl.baseX * spread, 3.2 + pl.progress * 2.5, pl.baseZ * spread);
+                            pl.sprite.material.opacity = (1 - pl.progress) * 0.25;
+                        }
+                    });
+
+                    waterPulses.forEach(wp => {
+                        wp.mesh.visible = isChillerActive;
+                        if (isChillerActive) {
+                            wp.t = (wp.t + delta * wp.speed) % 1;
+                            wp.mesh.position.copy(wp.sampler(wp.t));
+                        }
+                    });
+
+                    dxPulses.forEach(dp => {
+                        dp.mesh.visible = isDxActive;
+                        if (isDxActive) {
+                            dp.t = (dp.t + delta * dp.speed) % 1;
+                            dp.mesh.position.copy(dp.sampler(dp.t));
+                        }
+                    });
+
+                    const steamIntensity = isDxActive ? 1.0 : 0.35;
+                    steamPlumes.forEach(sp => {
+                        sp.progress = (sp.progress + delta * sp.speed * (0.6 + fanSpeedMultiplier * 0.4)) % 1;
+                        sp.sprite.position.set(
+                            0.08 + sp.progress * 1.45,
+                            sp.baseY + Math.sin(sp.progress * 6 + sp.baseZ) * 0.08,
+                            sp.baseZ
+                        );
+                        const sc = 0.25 + sp.progress * 0.65;
+                        sp.sprite.scale.set(sc * 1.4, sc, 1);
+                        sp.sprite.material.opacity = Math.sin(sp.progress * Math.PI) * 0.48 * steamIntensity;
+                    });
+
+                    for (let i = 0; i < DUST_COUNT; i++) {
+                        const d = dustData[i];
+                        d.x += d.speed * (0.65 + fanSpeedMultiplier * 0.35);
+                        if (d.x > -9.08) {
+                            d.x = -12.0 + Math.random() * 0.5;
+                            d.y = supplyLevelY + (Math.random() - 0.5) * 1.4;
+                            d.z = 1.2 + (Math.random() - 0.5) * 1.6;
+                        }
+                        const wobbleY = Math.sin(elapsedTime * 4 + d.wobble) * 0.04;
+                        dummy.position.set(d.x, d.y + wobbleY, d.z);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        dustInstancedMesh.setMatrixAt(i, dummy.matrix);
+                    }
+                    dustInstancedMesh.instanceMatrix.needsUpdate = true;
+
+                    if (mistGroup.visible) {
+                        for (let i = 0; i < MIST_COUNT; i++) {
+                            const m = mistSprites[i];
+                            let velFactor = 1.0;
+                            if (m.s > 0.05 && m.s < 0.10) velFactor = 0.75;
+                            else if (m.s > 0.25 && m.s < 0.48) velFactor = 1.45;
+                            else if (m.s >= 0.48 && m.s < 0.68) velFactor = 0.85;
+                            else if (m.s >= 0.68) velFactor = 1.38;
+
+                            m.s += m.speed * velFactor * (0.55 + fanSpeedMultiplier * 0.45);
+                            if (m.s >= 1.0) m.s -= 1.0;
+
+                            const pos = getSimpleFluxTerracePoint(
+                                m.s, m.laneY, m.laneZ, m.slotIdx, m.phase, 1.2, 0.08, 0.72, elapsedTime, fanSpeedMultiplier
+                            );
+                            m.sprite.position.set(pos.x, pos.y, pos.z);
+
+                            computeSimpleFluxThermalColor(m.s, tempColor);
+                            m.sprite.material.color.copy(tempColor);
+                            m.sprite.material.opacity = (m.s > 0.94) ? (1.0 - m.s) * 3.5 : ((m.s >= 0.48 && m.s < 0.68) ? 0.25 : 0.19);
+                        }
+                    }
+
+                    for (let i = 0; i < STREAM_COUNT; i++) {
+                        const st = streams[i];
+                        let velFactor = 1.0;
+                        if (st.headS > 0.05 && st.headS < 0.10) velFactor = 0.75;
+                        else if (st.headS > 0.25 && st.headS < 0.48) velFactor = 1.45;
+                        else if (st.headS >= 0.48 && st.headS < 0.68) velFactor = 0.88;
+                        else if (st.headS >= 0.68) velFactor = 1.38;
+
+                        st.headS += st.speed * velFactor * (0.55 + fanSpeedMultiplier * 0.48);
+
+                        if (st.headS >= 1.0) {
+                            st.headS -= 1.0;
+                            const resetPt = getSimpleFluxTerracePoint(
+                                st.headS, st.laneY, st.laneZ, st.slotIdx, st.phase, st.waveFreq, st.waveAmp, st.swirlRadius, elapsedTime, fanSpeedMultiplier
+                            );
+                            for (let p = 0; p < TRAIL_POINTS; p++) {
+                                st.history[p].set(resetPt.x, resetPt.y, resetPt.z);
+                            }
+                        } else {
+                            const headPt = getSimpleFluxTerracePoint(
+                                st.headS, st.laneY, st.laneZ, st.slotIdx, st.phase, st.waveFreq, st.waveAmp, st.swirlRadius, elapsedTime, fanSpeedMultiplier
+                            );
+                            for (let p = TRAIL_POINTS - 1; p > 0; p--) {
+                                st.history[p].copy(st.history[p - 1]);
+                            }
+                            st.history[0].set(headPt.x, headPt.y, headPt.z);
+                        }
+
+                        const posAttr = st.geo.attributes.position.array;
+                        const colAttr = st.geo.attributes.color.array;
+                        const exitFade = (st.headS > 0.93) ? Math.max(0, (1.0 - st.headS) / 0.07) : 1.0;
+
+                        for (let p = 0; p < TRAIL_POINTS; p++) {
+                            const pt = st.history[p];
+                            const idx = p * 3;
+                            posAttr[idx] = pt.x;
+                            posAttr[idx + 1] = pt.y;
+                            posAttr[idx + 2] = pt.z;
+
+                            const segS = Math.max(0, st.headS - p * 0.002);
+                            computeSimpleFluxThermalColor(segS, tempColor);
+                            const tailFade = (1.0 - (p / TRAIL_POINTS)) * exitFade;
+                            colAttr[idx] = tempColor.r * tailFade;
+                            colAttr[idx + 1] = tempColor.g * tailFade;
+                            colAttr[idx + 2] = tempColor.b * tailFade;
+                        }
+
+                        st.geo.attributes.position.needsUpdate = true;
+                        st.geo.attributes.color.needsUpdate = true;
+                    }
+                }
+
+                controls.update();
+                updateLabelsPosition();
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        })();
+    </script>
+
+</body></html>
